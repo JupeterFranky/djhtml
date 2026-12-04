@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BLOCK DUEL — Tetris 1 VS 1</title>
+<style>
+:root{--bg:#090d18;--panel:#111a2c;--line:#263653;--text:#eef4ff;--muted:#91a2c1;--cyan:#5ce1e6;--pink:#ff6eaa;--yellow:#ffd166}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1d3153 0,#0c1425 42%,#080c16 100%);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:28px 18px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}
+.brand{font-weight:950;letter-spacing:3px;font-size:22px}.brand span{color:var(--cyan)}.tag{color:var(--muted);font-size:12px;letter-spacing:2px}
+.card{background:linear-gradient(145deg,rgba(20,31,52,.96),rgba(12,19,34,.96));border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px #0005}
+.lobby{padding:20px;margin-bottom:18px}.lobby h2{margin:0 0 8px;font-size:18px}.sub{color:var(--muted);font-size:13px;line-height:1.6}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}.btn{border:0;border-radius:10px;padding:12px 17px;font-weight:800;cursor:pointer;background:var(--cyan);color:#07131c}.btn.secondary{background:#243552;color:var(--text);border:1px solid #3a5075}.btn:disabled{opacity:.45;cursor:not-allowed}
+.invite{display:flex;gap:8px;margin-top:13px}.invite input{min-width:0;flex:1;background:#080f1d;border:1px solid #2a3b5c;border-radius:9px;color:#cfe7ff;padding:11px;font-size:12px}
+.status{display:inline-flex;align-items:center;gap:8px;color:var(--yellow);font-size:13px;margin-top:12px}.dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor}
+.arena{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:start}.player{padding:16px;min-width:0}.playerhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.playername{font-weight:900;letter-spacing:1px}.you{color:var(--cyan)}.opponent{color:var(--pink)}.score{font-variant-numeric:tabular-nums;color:#b8c8e5;font-size:13px}
+canvas{display:block;width:100%;max-width:300px;margin:auto;background:#080d18;border:1px solid #293957;border-radius:8px;image-rendering:pixelated}
+.vs{align-self:center;font-weight:1000;font-size:24px;color:#607493;text-shadow:0 0 22px #5ce1e655}
+.gamebar{display:flex;justify-content:center;gap:10px;margin:18px 0}.hint{text-align:center;color:var(--muted);font-size:12px;line-height:1.8;margin-top:14px}
+.overlay{position:fixed;inset:0;background:#050914c9;display:none;place-items:center;padding:20px;z-index:5}.modal{max-width:430px;width:100%;padding:28px;text-align:center}.modal h2{font-size:28px;margin:0 0 8px}.modal p{color:var(--muted);line-height:1.6}
+@media(max-width:700px){.arena{grid-template-columns:1fr 24px 1fr;gap:6px}.player{padding:8px 5px}.playername{font-size:12px}.score{font-size:11px}.vs{font-size:17px}.wrap{padding:18px 10px}.brand{font-size:18px}.tag{font-size:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="brand">BLOCK <span>DUEL</span></div><div class="tag">REAL-TIME TETRIS BATTLE</div></header>
+  <section class="card lobby">
+    <h2>친구와 1 VS 1 대결</h2>
+    <div class="sub">방을 만든 뒤 초대 링크를 친구에게 보내세요. 친구가 링크를 열면 연결됩니다.<br>두 플레이어가 같은 방에 들어오면 게임을 시작할 수 있습니다.</div>
+    <div class="actions">
+      <button class="btn" id="createBtn">대결 방 만들기</button>
+      <button class="btn secondary" id="startBtn" disabled>게임 시작</button>
+      <button class="btn secondary" id="resetBtn" disabled>다시 대결</button>
+    </div>
+    <div class="invite"><input id="inviteLink" readonly placeholder="방을 만들면 초대 링크가 여기에 표시됩니다"><button class="btn secondary" id="copyBtn" disabled>링크 복사</button></div>
+    <div class="status" id="status"><span class="dot"></span><span>대기 중 — 방을 만들거나 초대 링크로 입장하세요.</span></div>
+  </section>
+  <section class="arena">
+    <div class="card player">
+      <div class="playerhead"><div class="playername you" id="leftName">PLAYER 1</div><div class="score" id="leftScore">0점 · 0줄</div></div>
+      <canvas id="leftCanvas" width="300" height="600"></canvas>
+    </div>
+    <div class="vs">VS</div>
+    <div class="card player">
+      <div class="playerhead"><div class="playername opponent" id="rightName">PLAYER 2</div><div class="score" id="rightScore">0점 · 0줄</div></div>
+      <canvas id="rightCanvas" width="300" height="600"></canvas>
+    </div>
+  </section>
+  <div class="gamebar"><button class="btn secondary" id="leaveBtn" disabled>연결 종료</button></div>
+  <div class="hint">조작: ← → 이동 · ↑ 회전 · ↓ 빠르게 내리기 · Space 하드 드롭<br>줄을 2줄 이상 한 번에 지우면 상대에게 방해 블록이 전송됩니다.</div>
+</div>
+<div class="overlay" id="overlay"><div class="card modal"><h2 id="resultTitle">GAME OVER</h2><p id="resultText"></p><button class="btn" id="closeModal">확인</button></div></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(() => {
+const W=10,H=20,CELL=30;
+const COLORS={I:'#55dbe8',O:'#ffd166',T:'#b58cff',S:'#76e39a',Z:'#ff6e86',J:'#6e9bff',L:'#ffad66',G:'#394965'};
+const SHAPES={
+ I:[[1,1,1,1]],O:[[1,1],[1,1]],T:[[0,1,0],[1,1,1]],
+ S:[[0,1,1],[1,1,0]],Z:[[1,1,0],[0,1,1]],
+ J:[[1,0,0],[1,1,1]],L:[[0,0,1],[1,1,1]]
+};
+const $=id=>document.getElementById(id);
+let peer=null,conn=null,role=null,roomId=null,connected=false,playing=false,ended=false;
+let boards={left:null,right:null},lastTick=0,raf=0,sendTimer=0;
+function status(t,color='var(--yellow)'){$('status').style.color=color;$('status').lastElementChild.textContent=t}
+function makeBoard(){return {grid:Array.from({length:H},()=>Array(W).fill(0)),piece:null,score:0,lines:0,over:false,drop:0,garbage:0}}
+function newPiece(b){const keys=Object.keys(SHAPES),k=keys[Math.floor(Math.random()*keys.length)];b.piece={type:k,shape:SHAPES[k].map(r=>r.slice()),x:Math.floor((W-SHAPES[k][0].length)/2),y:0};if(collide(b,b.piece,0,0))b.over=true}
+function collide(b,p,dx,dy,shape=p.shape){for(let y=0;y<shape.length;y++)for(let x=0;x<shape[y].length;x++)if(shape[y][x]){let nx=p.x+x+dx,ny=p.y+y+dy;if(nx<0||nx>=W||ny>=H||(ny>=0&&b.grid[ny][nx]))return true}return false}
+function rotate(shape){return shape[0].map((_,i)=>shape.map(row=>row[i]).reverse())}
+function move(b,dx){if(b.piece&&!collide(b,b.piece,dx,0))b.piece.x+=dx}
+function turn(b){if(!b.piece)return;let s=rotate(b.piece.shape);for(let k of [0,-1,1,-2,2])if(!collide(b,b.piece,k,0,s)){b.piece.x+=k;b.piece.shape=s;break}}
+function lock(b,attack){let p=b.piece;if(!p)return;for(let y=0;y<p.shape.length;y++)for(let x=0;x<p.shape[y].length;x++)if(p.shape[y][x]){let yy=p.y+y,xx=p.x+x;if(yy<0){b.over=true;continue}b.grid[yy][xx]=p.type}
+let cleared=0;for(let y=H-1;y>=0;y--)if(b.grid[y].every(v=>v)){b.grid.splice(y,1);b.grid.unshift(Array(W).fill(0));cleared++;y++}
+if(cleared){b.lines+=cleared;b.score+=[0,100,300,500,800][cleared]||1000;if(cleared>=2&&attack)attack(cleared-1)}
+if(b.garbage>0){let n=Math.min(4,b.garbage);b.garbage-=n;for(let i=0;i<n;i++){b.grid.shift();let hole=Math.floor(Math.random()*W);b.grid.push(Array.from({length:W},(_,x)=>x===hole?0:'G'))}}
+newPiece(b)}
+function hardDrop(b,attack){if(!b.piece)return;while(!collide(b,b.piece,0,1))b.piece.y++;lock(b,attack)}
+function apply(b,key,attack){if(!playing||!b||b.over)return;if(key==='left')move(b,-1);if(key==='right')move(b,1);if(key==='down'){if(!collide(b,b.piece,0,1)){b.piece.y++;b.score++}else lock(b,attack)}if(key==='rotate')turn(b);if(key==='drop')hardDrop(b,attack)}
+function attackFactory(from){return n=>{let target=from==='left'?'right':'left';boards[target].garbage+=n}}
+function initGame(){boards.left=makeBoard();boards.right=makeBoard();newPiece(boards.left);newPiece(boards.right);playing=true;ended=false;lastTick=performance.now();$('startBtn').disabled=true;$('resetBtn').disabled=false;hideModal();status('대결 진행 중! 행운을 빕니다.','var(--cyan)');}
+function tick(now){if(!playing)return;let dt=now-lastTick;lastTick=now;for(let side of ['left','right']){let b=boards[side];if(!b||b.over)continue;b.drop+=dt;let speed=Math.max(110,750-Math.floor(b.lines/5)*55);if(b.drop>=speed){b.drop=0;if(!collide(b,b.piece,0,1))b.piece.y++;else lock(b,attackFactory(side))}}
+if(role==='host'&&conn&&conn.open){if(now-sendTimer>70){conn.send({type:'state',boards:serializeBoards(),playing,ended});sendTimer=now}}
+renderAll();if(role==='host'&&(boards.left.over||boards.right.over)){playing=false;ended=true;let winner=boards.left.over?'PLAYER 2':'PLAYER 1';conn?.send({type:'end',winner});showResult(winner)}
+
+if(playing)raf=requestAnimationFrame(tick)}
+function serializeBoards(){return {left:boards.left,right:boards.right}}
+function render(canvas,b){let c=canvas.getContext('2d');c.clearRect(0,0,300,600);c.fillStyle='#080d18';c.fillRect(0,0,300,600);c.strokeStyle='#17243a';c.lineWidth=1;for(let x=0;x<=W;x++){c.beginPath();c.moveTo(x*CELL,0);c.lineTo(x*CELL,600);c.stroke()}for(let y=0;y<=H;y++){c.beginPath();c.moveTo(0,y*CELL);c.lineTo(300,y*CELL);c.stroke()}
+if(!b)return;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(b.grid[y][x])cell(c,x,y,COLORS[b.grid[y][x]]||COLORS.G);
+if(b.piece){for(let y=0;y<b.piece.shape.length;y++)for(let x=0;x<b.piece.shape[y].length;x++)if(b.piece.shape[y][x])cell(c,b.piece.x+x,b.piece.y+y,COLORS[b.piece.type])}
+if(b.over){c.fillStyle='#05091499';c.fillRect(0,0,300,600);c.fillStyle='#fff';c.font='bold 22px system-ui';c.textAlign='center';c.fillText('TOP OUT',150,300)}}
+function cell(c,x,y,color){c.fillStyle=color;c.fillRect(x*CELL+1,y*CELL+1,CELL-2,CELL-2);c.fillStyle='#ffffff25';c.fillRect(x*CELL+3,y*CELL+3,CELL-6,4);c.strokeStyle='#ffffff33';c.strokeRect(x*CELL+1.5,y*CELL+1.5,CELL-3,CELL-3)}
+function renderAll(){if(role==='guest'){render($('leftCanvas'),boards.left);render($('rightCanvas'),boards.right)}else{render($('leftCanvas'),boards.left);render($('rightCanvas'),boards.right)}
+$('leftScore').textContent=boards.left?`${boards.left.score}점 · ${boards.left.lines}줄`:'0점 · 0줄';$('rightScore').textContent=boards.right?`${boards.right.score}점 · ${boards.right.lines}줄`:'0점 · 0줄'}
+function showModal(title,txt){$('resultTitle').textContent=title;$('resultText').textContent=txt;$('overlay').style.display='grid'}
+function hideModal(){$('overlay').style.display='none'}
+function showResult(w){showModal(w+' 승리!',w+' 승리! 다시 대결하려면 방장이 다시 대결 버튼을 눌러주세요.')}
+function setupBoards(){boards.left=makeBoard();boards.right=makeBoard();renderAll()}
+function closeConnection(){playing=false;connected=false;if(conn){conn.close();conn=null}if(peer){peer.destroy();peer=null}cancelAnimationFrame(raf);$('leaveBtn').disabled=true;$('startBtn').disabled=true;$('resetBtn').disabled=true;$('copyBtn').disabled=true;$('inviteLink').value='';role=null;roomId=null;setupBoards();status('연결이 종료되었습니다.','var(--muted)')}
+function hostConnected(c){conn=c;connected=true;$('leaveBtn').disabled=false;$('startBtn').disabled=false;status('상대 플레이어가 입장했습니다. 게임을 시작하세요!','var(--cyan)');c.on('data',msg=>{if(msg.type==='input'&&playing)apply(boards.right,msg.key,attackFactory('right'));if(msg.type==='restart'&&role==='host')initGame()});c.on('close',()=>{status('상대와 연결이 끊어졌습니다.','var(--pink)');playing=false;connected=false;$('startBtn').disabled=true})}
+function createRoom(){if(!window.Peer){status('PeerJS를 불러오지 못했습니다. 인터넷 연결을 확인하세요.','var(--pink)');return}closeConnection();role='host';status('대결 방을 생성하는 중...');peer=new Peer();peer.on('open',id=>{roomId=id;let url=new URL(location.href);url.search='';url.hash='';url.searchParams.set('join',id);$('inviteLink').value=url.toString();$('copyBtn').disabled=false;status('초대 링크가 준비됐습니다. 친구의 입장을 기다리는 중...','var(--yellow)')});peer.on('connection',c=>{if(conn){c.close();return}hostConnected(c)});peer.on('error',e=>status('연결 오류: '+e.type,'var(--pink)'))}
+function joinRoom(id){if(!window.Peer){status('PeerJS를 불러오지 못했습니다. 인터넷 연결을 확인하세요.','var(--pink)');return}role='guest';$('leftName').textContent='YOU';$('rightName').textContent='HOST';status('방장에게 연결하는 중...');$('leaveBtn').disabled=false;peer=new Peer();peer.on('open',()=>{conn=peer.connect(id,{reliable:true});conn.on('open',()=>{connected=true;$('startBtn').disabled=true;status('방장과 연결됐습니다. 방장이 게임을 시작할 때까지 기다리세요.','var(--cyan)');conn.send({type:'hello'});$('leaveBtn').disabled=false});conn.on('data',msg=>{if(msg.type==='state'){boards.left=msg.boards.right;boards.right=msg.boards.left;playing=msg.playing;renderAll()}if(msg.type==='end'){playing=false;showResult(msg.winner)}});conn.on('close',()=>{playing=false;status('방장과 연결이 끊어졌습니다.','var(--pink)')})});peer.on('error',e=>status('접속 실패: 초대 링크가 유효한지 확인하세요. ('+e.type+')','var(--pink)'))}
+$('createBtn').onclick=createRoom;
+$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('inviteLink').value);status('초대 링크를 복사했습니다. 친구에게 보내세요.','var(--cyan)')}catch(e){$('inviteLink').select();document.execCommand('copy');status('초대 링크를 복사했습니다.','var(--cyan)')}};
+$('startBtn').onclick=()=>{if(role==='host'&&connected){initGame();conn.send({type:'start'});cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}};
+$('resetBtn').onclick=()=>{if(role==='host'&&connected){initGame();conn.send({type:'start'});cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)}};
+$('leaveBtn').onclick=closeConnection;$('closeModal').onclick=hideModal;
+window.addEventListener('keydown',e=>{let map={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rotate',' ':'drop'};let k=map[e.key];if(!k)return;e.preventDefault();if(!playing)return;if(role==='host')apply(boards.left,k,attackFactory('left'));else if(role==='guest'&&conn?.open)conn.send({type:'input',key:k})});
+window.addEventListener('keyup',e=>{});
+setupBoards();
+let join=new URLSearchParams(location.search).get('join');if(join){$('leftName').textContent='YOU';$('rightName').textContent='HOST';$('createBtn').disabled=true;joinRoom(join)}
+})();
+</script>
+</body>
+</html>
