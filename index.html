@@ -1,0 +1,271 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MySearch - 나만의 검색엔진</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, "Malgun Gothic", sans-serif;
+            background: #ffffff;
+            color: #202124;
+        }
+
+        /* 상단 메뉴 */
+        header {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 20px 30px;
+            gap: 20px;
+            font-size: 14px;
+        }
+
+        header a {
+            color: #444;
+            text-decoration: none;
+        }
+
+        header a:hover {
+            text-decoration: underline;
+        }
+
+        /* 중앙 검색 영역 */
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 75vh;
+        }
+
+        /* 로고 */
+        .logo {
+            font-size: 75px;
+            font-weight: bold;
+            letter-spacing: -5px;
+            margin-bottom: 30px;
+        }
+
+        .logo span:nth-child(1) { color: #4285F4; }
+        .logo span:nth-child(2) { color: #EA4335; }
+        .logo span:nth-child(3) { color: #FBBC05; }
+        .logo span:nth-child(4) { color: #4285F4; }
+        .logo span:nth-child(5) { color: #34A853; }
+        .logo span:nth-child(6) { color: #EA4335; }
+
+        /* 검색창 */
+        .search-box {
+            width: 90%;
+            max-width: 580px;
+            height: 48px;
+            border: 1px solid #dfe1e5;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            padding: 0 18px;
+            transition: 0.2s;
+        }
+
+        .search-box:hover,
+        .search-box:focus-within {
+            box-shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
+            border-color: transparent;
+        }
+
+        .search-icon {
+            color: #9aa0a6;
+            font-size: 19px;
+            margin-right: 12px;
+        }
+
+        input {
+            flex: 1;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            background: transparent;
+            color: #202124;
+        }
+
+        .clear-btn {
+            border: none;
+            background: none;
+            color: #777;
+            font-size: 20px;
+            cursor: pointer;
+            display: none;
+        }
+
+        /* 검색 버튼 */
+        .buttons {
+            margin-top: 30px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .buttons button {
+            background: #f8f9fa;
+            border: 1px solid #f8f9fa;
+            border-radius: 5px;
+            padding: 11px 18px;
+            font-size: 14px;
+            cursor: pointer;
+            color: #3c4043;
+        }
+
+        .buttons button:hover {
+            border: 1px solid #dadce0;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+        }
+
+        /* 하단 */
+        footer {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            padding: 18px 30px;
+            background: #f2f2f2;
+            color: #70757a;
+            font-size: 13px;
+        }
+
+        footer p {
+            margin-bottom: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .logo {
+                font-size: 55px;
+            }
+
+            .container {
+                height: 70vh;
+            }
+
+            header {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <a href="https://mail.google.com">Gmail</a>
+        <a href="https://www.google.com/imghp">이미지</a>
+    </header>
+
+    <main class="container">
+
+        <div class="logo">
+            <span>M</span><span>y</span><span>S</span><span>e</span><span>a</span><span>r</span>
+        </div>
+
+        <div class="search-box">
+
+            <span class="search-icon">⌕</span>
+
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="검색어를 입력하세요."
+                autocomplete="off"
+            >
+
+            <button class="clear-btn" id="clearBtn"
+                onclick="clearSearch()">×</button>
+
+        </div>
+
+        <div class="buttons">
+            <button onclick="search()">검색</button>
+            <button onclick="luckySearch()">I'm Feeling Lucky</button>
+        </div>
+
+    </main>
+
+    <footer>
+        <p>대한민국</p>
+        <hr>
+        <br>
+        <p>MySearch - 나만의 검색엔진</p>
+    </footer>
+
+    <script>
+
+        const searchInput = document.getElementById("searchInput");
+        const clearBtn = document.getElementById("clearBtn");
+
+        // 검색 기능
+        function search() {
+
+            const keyword = searchInput.value.trim();
+
+            if (keyword === "") {
+                alert("검색어를 입력해주세요!");
+                searchInput.focus();
+                return;
+            }
+
+            const url =
+                "https://www.google.com/search?q="
+                + encodeURIComponent(keyword);
+
+            window.location.href = url;
+        }
+
+        // I'm Feeling Lucky 기능
+        function luckySearch() {
+
+            const keyword = searchInput.value.trim();
+
+            if (keyword === "") {
+                alert("검색어를 입력해주세요!");
+                return;
+            }
+
+            const url =
+                "https://www.google.com/search?btnI=1&q="
+                + encodeURIComponent(keyword);
+
+            window.location.href = url;
+        }
+
+        // 검색창 초기화
+        function clearSearch() {
+            searchInput.value = "";
+            clearBtn.style.display = "none";
+            searchInput.focus();
+        }
+
+        // Enter 키 검색
+        searchInput.addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter") {
+                search();
+            }
+
+        });
+
+        // 입력 여부에 따른 X 버튼 표시
+        searchInput.addEventListener("input", function() {
+
+            clearBtn.style.display =
+                searchInput.value.length > 0 ? "block" : "none";
+
+        });
+
+    </script>
+
+</body>
+</html>
